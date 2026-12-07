@@ -11,7 +11,7 @@
   "devDependencies": {
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "jose": "^6.2.18",
+    "jose": "^6.3.0",
     "pg": "^8.23.0",
     "vitest": "^5.1.2"
   }
