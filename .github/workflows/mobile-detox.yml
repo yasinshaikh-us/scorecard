@@ -348,7 +348,22 @@ jobs:
           # for real failures: a spec that only passes on the retry still
           # says so in the log, and that is the signal to go fix it rather
           # than raise this number.
-          script: npx detox test -c android.release --headless --cleanup --retries 1 --loglevel trace --artifacts-location e2e/artifacts/ --take-screenshots manual --record-videos failing --record-logs failing ${{ steps.specs.outputs.paths }}
+          #
+          # hide_error_dialogs first: a "Pixel Launcher isn't responding"
+          # ANR dialog still lands on top of the app on some cold boots
+          # (scheduled run 49704314102 -- every spec, retries included,
+          # failed on Espresso's "root of the view hierarchy to have window
+          # focus", and its login-screen.png showed the dialog), despite
+          # e2e/globalSetup.js seeding before boot. The dialog belongs to
+          # the launcher, never to the app under test, and it outlives the
+          # specs, so no in-test handling can recover. With the setting on,
+          # the system kills an unresponsive process instead of parking a
+          # focus-holding dialog over the screen; an ANR in the app itself
+          # still fails its spec, just without the dialog. One command per
+          # line -- see the ONE-line note above on how this input is run.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            npx detox test -c android.release --headless --cleanup --retries 1 --loglevel trace --artifacts-location e2e/artifacts/ --take-screenshots manual --record-videos failing --record-logs failing ${{ steps.specs.outputs.paths }}
 
       # Runs even if the test itself failed (`always()`) -- a failure is
       # exactly when seeing the actual screen/log the run ended on
