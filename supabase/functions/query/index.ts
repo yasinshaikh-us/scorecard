@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     // every row.
     const accountLabels = meta.accountIds.map((id: string) => labels[id] || "Linked account");
     if (meta.hasManual) accountLabels.push("Manual entry");
-    const ACCOUNTS = [...new Set(accountLabels)].sort();
+    const ACCOUNTS = [...new Set<string>(accountLabels)].sort();
     const system = buildSystemPrompt(meta.categories, meta.subcategories, ACCOUNTS, meta.minDate, meta.maxDate);
 
     const anthropicResp = await fetch("https://api.anthropic.com/v1/messages", {
