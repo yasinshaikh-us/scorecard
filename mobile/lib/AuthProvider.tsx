@@ -133,7 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
       async signOut() {
-        await supabase.auth.signOut();
+        const { error } = await supabase.auth.signOut();
+        // The default (global) sign-out keeps the session when it can't
+        // reach Supabase, so offline the button would silently do
+        // nothing. Signing out of this device must not depend on the
+        // network, so clear the local session regardless.
+        if (error) await supabase.auth.signOut({ scope: "local" });
       },
     }),
     [session, loading]
