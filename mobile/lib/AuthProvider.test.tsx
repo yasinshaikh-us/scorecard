@@ -175,7 +175,23 @@ describe("AuthProvider", () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
+  it("signOut falls back to a local sign-out when the global one fails", async () => {
+    mockSignOut.mockReset();
+    mockSignOut.mockResolvedValueOnce({ error: new Error("offline") }).mockResolvedValueOnce({ error: null });
+    const { result } = await renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(mockSignOut).toHaveBeenCalledTimes(2);
+    expect(mockSignOut).toHaveBeenLastCalledWith({ scope: "local" });
+  });
+
   it("signOut calls supabase's signOut", async () => {
+    mockSignOut.mockReset();
+    mockSignOut.mockResolvedValue({ error: null });
     const { result } = await renderHook(() => useAuth(), { wrapper: AuthProvider });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
