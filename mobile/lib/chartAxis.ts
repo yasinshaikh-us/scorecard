@@ -163,6 +163,12 @@ export function periodLabels(keys: string[], groupBy: string, maxLabels: number)
   const shown = new Set<number>();
   for (let i = keys.length - 1; i >= 0; i -= stride) shown.add(i);
 
+  // Quarter ("2026-Q1") and year ("2026") keys have no month or day to
+  // slice out, and their full labels are already this short.
+  if (groupBy === "quarter" || groupBy === "year") {
+    return keys.map((k, i) => (shown.has(i) ? fmtGroupKey(k, groupBy) : ""));
+  }
+
   let prev: string | null = null;
   return keys.map((key, i) => {
     if (!shown.has(i)) return "";

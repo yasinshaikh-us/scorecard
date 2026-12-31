@@ -243,3 +243,22 @@ describe("signedScale", () => {
     expect(signedAxisLabels(signed)).toContain("$0");
   });
 });
+
+describe("periodLabels for quarter and year groupings", () => {
+  it("names each quarter instead of slicing a month and day out of its key", () => {
+    expect(periodLabels(["2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"], "quarter", 6)).toEqual([
+      "Q1 26",
+      "Q2 26",
+      "Q3 26",
+      "Q4 26",
+    ]);
+  });
+
+  it("names each year", () => {
+    expect(periodLabels(["2024", "2025", "2026"], "year", 6)).toEqual(["2024", "2025", "2026"]);
+  });
+
+  it("still thins to the budget, anchored at the last group", () => {
+    expect(periodLabels(["2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2"], "quarter", 2)).toEqual(["", "Q4 25", "", "Q2 26"]);
+  });
+});
