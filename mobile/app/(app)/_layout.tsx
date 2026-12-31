@@ -14,8 +14,9 @@ const SKIPPED_LINK_KEY = "skippedLink";
 // shown once, skippable, only when the user has no plaid_items row yet.
 export default function AppLayout() {
   const { session, loading } = useAuth();
-  // undefined = checking, null = no linked bank yet, object = at least one row
-  const [plaidItem, setPlaidItem] = useState<{ id: string } | null | undefined>(undefined);
+  // undefined = checking, null = no linked bank yet, object = at least one
+  // row, "unknown" = the check failed, so we can't claim either way
+  const [plaidItem, setPlaidItem] = useState<{ id: string } | null | "unknown" | undefined>(undefined);
   // undefined until AsyncStorage has been read, so a returning user who
   // already skipped never sees the gate flash before it resolves.
   const [skippedLink, setSkippedLink] = useState<boolean | undefined>(undefined);
@@ -45,10 +46,13 @@ export default function AppLayout() {
       .limit(1)
       .then(({ data, error }) => {
         // Fail open: an unreachable/broken link-status check shouldn't
-        // block the dashboard.
+        // block the dashboard. It must not read as "no bank linked" either
+        // -- this re-runs on every token refresh, so one failed request
+        // would swap the whole app for the link gate mid-session. Keep the
+        // last known answer when there is one.
         if (error) {
           console.error("Failed to check plaid_items", error);
-          setPlaidItem(null);
+          setPlaidItem((prev) => (prev === undefined ? "unknown" : prev));
           return;
         }
         setPlaidItem(data?.[0] ?? null);

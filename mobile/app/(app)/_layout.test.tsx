@@ -88,12 +88,27 @@ describe("AppLayout", () => {
     await screen.findByTestId("mock-plaid-gate-done");
   });
 
-  it("fails open (shows the Plaid link gate, not a crash or blank screen) when the plaid_items check errors", async () => {
+  it("fails open (shows the app, not the Plaid link gate) when the plaid_items check errors", async () => {
     mockUseAuth.mockReturnValue({ session: { access_token: "tok" }, loading: false });
     state.plaidItems = { data: null, error: { message: "boom" } };
     await renderWithTheme(<AppLayout />);
-    expect(await screen.findByTestId("mock-plaid-gate-done")).toBeTruthy();
-    expect(screen.queryByTestId("data-provider")).toBeNull();
+    expect(await screen.findByTestId("data-provider")).toBeTruthy();
+    expect(screen.queryByTestId("mock-plaid-gate-done")).toBeNull();
+  });
+
+  it("keeps a linked user in the app when the re-check after a token refresh errors", async () => {
+    mockUseAuth.mockReturnValue({ session: { access_token: "tok" }, loading: false });
+    state.plaidItems = { data: [{ id: "item-1" }], error: null };
+    const { rerender } = await renderWithTheme(<AppLayout />);
+    await screen.findByTestId("data-provider");
+
+    state.plaidItems = { data: null, error: { message: "offline" } };
+    mockUseAuth.mockReturnValue({ session: { access_token: "tok-2" }, loading: false });
+    await rerender(<AppLayout />);
+
+    await waitFor(() => expect(mockLimit).toHaveBeenCalledTimes(2));
+    expect(await screen.findByTestId("data-provider")).toBeTruthy();
+    expect(screen.queryByTestId("mock-plaid-gate-done")).toBeNull();
   });
 
   it("shows the Plaid link gate when the user has no linked bank yet", async () => {
